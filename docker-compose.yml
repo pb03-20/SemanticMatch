@@ -1,0 +1,26 @@
+services:
+  api:
+    build: .
+    ports:
+      - "${SEMANTICMATCH_PORT:-8000}:8000"
+    environment:
+      # Use the fine-tuned bi-encoder if present, e.g. SEMANTICMATCH_ENCODER=/app/models/biencoder
+      SEMANTICMATCH_ENCODER: ${SEMANTICMATCH_ENCODER:-sentence-transformers/all-MiniLM-L6-v2}
+      SEMANTICMATCH_RERANKER_PATH: /app/models/reranker/model.json
+    volumes:
+      - ./models:/app/models:ro
+      - catalog:/app/data
+      - hfcache:/app/.hf
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.2
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlruns/mlflow.db
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    profiles: ["tracking"]   # start with: docker compose --profile tracking up
+
+volumes:
+  catalog:
+  hfcache:
